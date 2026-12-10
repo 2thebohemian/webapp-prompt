@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>웹앱 프롬프트 만들기</title>
+  <meta name="description" content="칸을 채우면 클로드에게 보낼 웹앱 제작 프롬프트가 자동으로 정리됩니다.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2563EB">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="프롬프트 만들기">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <style>
+    :root {
+      --primary: #2563EB;
+      --primary-dark: #1D4ED8;
+      --primary-soft: #DBEAFE;
+      --accent: #F59E0B;
+      --success: #10B981;
+      --danger: #EF4444;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --line: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --field: #F8FAFC;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.6;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    svg.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* 상단 바 */
+    .topbar { background: var(--primary); color: #fff; }
+    .topbar-inner { max-width: 1240px; margin: 0 auto; padding: 16px; display: flex; align-items: center; gap: 12px; }
+    .logo { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; flex: none; }
+    .logo svg { width: 24px; height: 24px; stroke: #fff; }
+    .topbar h1 { font-size: 20px; margin: 0; line-height: 1.3; }
+    .topbar p { margin: 0; font-size: 14px; opacity: .85; }
+    .topbar .spacer { flex: 1; }
+
+    /* 레이아웃 */
+    .layout { max-width: 1240px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: 1fr; }
+    @media (min-width: 1024px) {
+      .layout { grid-template-columns: minmax(0, 1fr) 440px; align-items: start; }
+      .side { position: sticky; top: 16px; }
+    }
+    .form, .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+    .card { background: var(--card); border-radius: 14px; padding: 20px; border: 1px solid var(--line); }
+    .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .num { width: 30px; height: 30px; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 700; display: grid; place-items: center; flex: none; font-size: 15px; }
+    .num.out { background: var(--accent); }
+    .card-head h2 { font-size: 18px; margin: 0; }
+    .card-head small { color: var(--muted); font-size: 13px; }
+    .hint { color: var(--muted); font-size: 14px; margin: -6px 0 12px; }
+
+    label.lbl { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    input[type=text], textarea, select {
+      width: 100%; font: inherit; font-size: 16px; color: var(--text);
+      background: var(--field); border: 2px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; outline: none; word-break: keep-all;
+    }
+    input[type=text]:focus, textarea:focus, select:focus { border-color: var(--primary); background: #fff; }
+    textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+    .grid2 { display: grid; gap: 12px; grid-template-columns: 1fr; }
+    @media (min-width: 600px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+
+    .counter { font-size: 13px; color: var(--muted); text-align: right; margin-top: 4px; }
+
+    /* 버튼 */
+    .btn {
+      font: inherit; font-size: 15px; font-weight: 600; border: none; border-radius: 10px;
+      min-height: 44px; padding: 10px 14px; cursor: pointer; display: inline-flex; align-items: center;
+      justify-content: center; gap: 6px; background: var(--line); color: var(--text); transition: background .15s;
+    }
+    .btn:disabled { opacity: .55; cursor: wait; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: #D97706; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #059669; }
+    .btn-ghost { background: transparent; color: var(--primary); border: 2px solid var(--primary-soft); }
+    .btn-ghost:hover { background: var(--primary-soft); }
+    .btn-white { background: rgba(255,255,255,.18); color: #fff; }
+    .btn-white:hover { background: rgba(255,255,255,.3); }
+    .btn-white.armed, .btn-del.armed { background: var(--danger); color: #fff; }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 14px; }
+    .btn-icon { width: 44px; padding: 0; background: var(--bg); color: var(--muted); flex: none; }
+    .btn-icon:hover { background: #FEE2E2; color: var(--danger); }
+
+    /* 디자인 선택 */
+    .designs { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 600px) { .designs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1240px) { .designs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .dcard { border: 2px solid var(--line); border-radius: 12px; padding: 8px; background: #fff; cursor: pointer; text-align: left; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 6px; }
+    .dcard:hover { border-color: #93C5FD; }
+    .dcard.selected { border-color: var(--primary); background: #EFF6FF; }
+    .dcard .dname { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 4px; }
+    .dcard .dname .chk { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: #fff; display: none; place-items: center; }
+    .dcard.selected .dname .chk { display: grid; }
+    .dcard .dname .chk svg { width: 14px; height: 14px; stroke-width: 3; }
+    .dcard .ddesc { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+    .selected-desc { margin-top: 12px; background: var(--primary-soft); border-radius: 10px; padding: 12px 14px; font-size: 15px; }
+    .selected-desc b { color: var(--primary-dark); }
+
+    /* 디자인 미리보기(예시) */
+    .pv { height: 76px; border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+    .pv b { display: block; height: 11px; border-radius: 3px; }
+    .pv i { display: block; flex: 1; border-radius: 4px; }
+    .pv u { display: block; height: 13px; width: 45%; border-radius: 4px; align-self: flex-end; }
+    .pv-flat { background: #fff; border: 1px solid var(--line); }
+    .pv-flat b { background: #2563EB; } .pv-flat i { background: #DBEAFE; } .pv-flat u { background: #F59E0B; }
+    .pv-minimal { background: #fff; border: 1px solid #E5E7EB; }
+    .pv-minimal b { background: transparent; border-bottom: 2px solid #111827; height: 8px; width: 40%; border-radius: 0; }
+    .pv-minimal i { background: transparent; border: 1px solid #E5E7EB; }
+    .pv-minimal u { background: #111827; border-radius: 0; }
+    .pv-material { background: #FFFBFE; }
+    .pv-material b { background: #6750A4; } .pv-material i { background: #fff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,.25); }
+    .pv-material u { background: #6750A4; border-radius: 10px; }
+    .pv-pastel { background: #FFF5F7; }
+    .pv-pastel b { background: #FFB5C2; border-radius: 8px; } .pv-pastel i { background: #CDEAC0; border-radius: 12px; }
+    .pv-pastel u { background: #A0C4FF; border-radius: 10px; }
+    .pv-dark { background: #111827; }
+    .pv-dark b { background: #1F2937; } .pv-dark i { background: #1F2937; border: 1px solid #374151; } .pv-dark u { background: #22D3EE; }
+    .pv-glass { background: linear-gradient(135deg, #7C3AED, #EC4899); }
+    .pv-glass b { background: rgba(255,255,255,.35); border-radius: 6px; }
+    .pv-glass i { background: rgba(255,255,255,.25); border: 1px solid rgba(255,255,255,.55); border-radius: 8px; }
+    .pv-glass u { background: #fff; border-radius: 10px; }
+    .pv-neumorph { background: #E0E5EC; padding: 10px; }
+    .pv-neumorph b { background: #E0E5EC; border-radius: 6px; box-shadow: 2px 2px 4px #A3B1C6, -2px -2px 4px #fff; }
+    .pv-neumorph i { background: #E0E5EC; border-radius: 8px; box-shadow: inset 2px 2px 4px #A3B1C6, inset -2px -2px 4px #fff; }
+    .pv-neumorph u { background: #4F46E5; border-radius: 10px; box-shadow: 2px 2px 4px #A3B1C6, -2px -2px 4px #fff; }
+    .pv-brutal { background: #FFF8DC; }
+    .pv-brutal b { background: #FFE600; border: 2px solid #000; border-radius: 0; }
+    .pv-brutal i { background: #fff; border: 2px solid #000; border-radius: 0; box-shadow: 3px 3px 0 #000; margin-right: 3px; }
+    .pv-brutal u { background: #FF5C8A; border: 2px solid #000; border-radius: 0; box-shadow: 2px 2px 0 #000; }
+    .pv-retro { background: #1A1C2C; }
+    .pv-retro b { background: #41A6F6; border-radius: 0; } .pv-retro i { background: #29366F; border: 2px solid #41A6F6; border-radius: 0; }
+    .pv-retro u { background: #FFCD75; border-radius: 0; box-shadow: 2px 2px 0 #B13E53; }
+    .pv-paper { background: #FFF8E7 repeating-linear-gradient(#FFF8E7 0 11px, #E9DFC7 11px 12px); }
+    .pv-paper b { background: #E76F51; border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; }
+    .pv-paper i { background: transparent; border: 2px solid #3D3D3D; border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; }
+    .pv-paper u { background: #E76F51; border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; }
+    .pv-custom { background: var(--bg); border: 2px dashed #94A3B8; align-items: center; justify-content: center; color: var(--muted); }
+    .pv-custom svg { width: 28px; height: 28px; }
+
+    /* 색상 비율 */
+    .sub-title { font-size: 15px; font-weight: 700; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .total { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #D1FAE5; color: #047857; }
+    .total.bad { background: #FEE2E2; color: #B91C1C; }
+    .ratio-bar { display: flex; height: 18px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin-bottom: 10px; background: var(--bg); }
+    .ratio-bar span { display: block; height: 100%; }
+    .color-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 88px 44px; gap: 8px; align-items: center; margin-bottom: 8px; }
+    @media (min-width: 600px) { .color-row { grid-template-columns: 44px 120px minmax(0, 1fr) 100px 44px; } }
+    .color-row input[type=color] { width: 44px; height: 44px; border: 2px solid var(--line); border-radius: 10px; padding: 2px; background: #fff; cursor: pointer; }
+    .color-row .hex { font-family: ui-monospace, Consolas, monospace; text-transform: uppercase; display: none; }
+    @media (min-width: 600px) { .color-row .hex { display: block; } }
+    .pct { position: relative; }
+    .pct input { padding-right: 26px; text-align: right; }
+    .pct::after { content: '%'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+
+    /* 첨부자료 */
+    .attach-item { border: 2px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: var(--field); }
+    .attach-top { display: flex; gap: 8px; margin-bottom: 8px; }
+    .types { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+    .type-btn { font: inherit; font-size: 14px; border: 2px solid var(--line); background: #fff; color: var(--text); border-radius: 999px; padding: 6px 12px; cursor: pointer; min-height: 36px; }
+    .type-btn.on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+    .attach-item textarea { min-height: 70px; background: #fff; }
+    .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 14px; border: 2px dashed var(--line); border-radius: 12px; margin-bottom: 10px; }
+
+    /* 개발 및 배포 조건 */
+    .cond { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 10px; background: var(--field); border: 2px solid var(--line); margin-bottom: 8px; cursor: pointer; }
+    .cond input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--primary); flex: none; cursor: pointer; }
+    .cond.locked { background: var(--primary-soft); border-color: var(--primary-soft); cursor: default; }
+    .cond .lock { width: 22px; height: 22px; color: var(--primary-dark); flex: none; margin-top: 2px; }
+    .cond .tag { display: inline-block; font-size: 12px; font-weight: 700; background: var(--primary); color: #fff; border-radius: 6px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+    .cond.off { opacity: .6; }
+    .cond-text { font-size: 15px; }
+
+    /* 완성 프롬프트 */
+    .output { min-height: 360px; font-size: 15px; background: #fff; font-family: 'Pretendard', ui-monospace, monospace; }
+    @media (min-width: 1024px) { .output { min-height: 46vh; } }
+    .notice { display: none; align-items: center; gap: 8px; background: #FEF3C7; color: #92400E; font-size: 14px; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .notice.show { display: flex; }
+    .notice .grow { flex: 1; min-width: 140px; }
+    .actions { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
+    .actions .btn { padding: 10px 6px; font-size: 14px; }
+    @media (min-width: 400px) { .actions .btn { font-size: 15px; } }
+    .meta { font-size: 13px; color: var(--muted); margin-top: 6px; text-align: right; }
+
+    /* 기록 */
+    .history { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+    .h-item { border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+    .h-name { font-weight: 700; font-size: 15px; }
+    .h-date { font-size: 12.5px; color: var(--muted); }
+    .h-preview { font-size: 13px; color: var(--muted); margin: 4px 0 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .h-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-del { background: #FEE2E2; color: #B91C1C; }
+
+    /* 알림 */
+    .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(120px); background: var(--text); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; transition: transform .25s; z-index: 50; max-width: calc(100% - 32px); text-align: center; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.error { background: var(--danger); }
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .mode-badge { font-size: 12px; background: var(--accent); color: #fff; border-radius: 6px; padding: 2px 8px; display: none; }
+
+    @media (max-width: 599px) {
+      .card { padding: 16px; border-radius: 12px; }
+      .layout { padding: 12px; gap: 12px; }
+      .topbar h1 { font-size: 18px; }
+      .topbar p { display: none; }
+    }
+
+    /* 앱(PWA)으로 설치했을 때: 휴대폰 위·아래 안전 영역 */
+    .topbar { padding-top: env(safe-area-inset-top); }
+    .layout { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+    .toast { bottom: calc(20px + env(safe-area-inset-bottom)); }
+    .tb-btns { display: flex; gap: 8px; flex: none; }
+    @media (max-width: 599px) {
+      .tb-btns .btn span { display: none; } .tb-btns .btn { width: 40px; padding: 0; }
+      .tb-btns .btn.armed { width: auto; padding: 0 10px; } .tb-btns .btn.armed span { display: inline; }
+    }
+    .offline { display: none; background: #FEF3C7; color: #92400E; font-size: 14px; text-align: center; padding: 6px 12px; }
+    .offline.show { display: block; }
+
+    /* 잠금·저장 기록 아래 메뉴 */
+    .locked { text-align: center; padding: 18px 12px; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 15px; }
+    .locked .big { font-size: 34px; line-height: 1.2; margin-bottom: 4px; }
+    .locked .btn { margin-top: 10px; }
+    .h-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .h-foot a.btn { text-decoration: none; }
+
+    /* 대화 상자 */
+    .dlg-back { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
+    .dlg-back.show { display: flex; }
+    .dlg { background: #fff; border-radius: 16px; width: 100%; max-width: 420px; max-height: calc(100% - 32px); overflow-y: auto; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+    .dlg h3 { margin: 0 0 8px; font-size: 19px; }
+    .dlg p { margin: 0 0 12px; color: var(--muted); font-size: 14.5px; }
+    .dlg label.lbl { margin-top: 10px; }
+    .dlg input[type=password] { width: 100%; font: inherit; font-size: 17px; background: var(--field); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; outline: none; }
+    .dlg input[type=password]:focus { border-color: var(--primary); background: #fff; }
+    .dlg .err { color: var(--danger); font-size: 14px; min-height: 20px; margin-top: 8px; }
+    .dlg .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+    .dlg ol { margin: 0 0 12px; padding-left: 22px; line-height: 1.9; font-size: 15px; }
+    .dlg .addr { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; background: var(--bg); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <!-- 아이콘 모음 -->
+  <svg width="0" height="0" style="position:absolute">
+    <symbol id="i-wand" viewBox="0 0 24 24"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M15 9h0M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.2z"/><path d="M19 17l.7 2.3L22 20l-2.3.7L19 23l-.7-2.3L16 20l2.3-.7z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M4 4h6l2 3h8v13H4z"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M17 6l3 3M14 9l2 2"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="logo"><svg class="icon"><use href="#i-wand"/></svg></div>
+      <div>
+        <h1>웹앱 프롬프트 만들기 <span class="mode-badge" id="modeBadge">미리보기 모드</span></h1>
+        <p>칸을 채우면 클로드에게 보낼 웹앱 제작 프롬프트가 자동으로 정리됩니다.</p>
+      </div>
+      <div class="spacer"></div>
+      <div class="tb-btns">
+        <button class="btn btn-white btn-sm" id="installBtn" type="button" style="display:none" title="앱으로 설치하기"><svg class="icon"><use href="#i-phone"/></svg><span>앱 설치</span></button>
+        <button class="btn btn-white btn-sm" id="resetBtn" type="button" title="새로 쓰기"><svg class="icon"><use href="#i-refresh"/></svg><span>새로 쓰기</span></button>
+      </div>
+    </div>
+  </header>
+  <div class="offline" id="offlineBar">인터넷에 연결되어 있지 않아요. 프롬프트는 계속 만들 수 있고, 저장·AI 다듬기는 연결되면 쓸 수 있어요.</div>
+
+  <main class="layout">
+    <!-- 입력 영역 -->
+    <section class="form" id="form">
+      <div class="card">
+        <div class="card-head"><div class="num">1</div><h2>웹앱 이름</h2></div>
+        <input type="text" id="appName" placeholder="예) 우리 반 칭찬 스티커판" maxlength="60">
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="num">2</div><h2>상황</h2><small>누가, 언제, 어디서, 왜</small></div>
+        <div class="grid2">
+          <div><label class="lbl" for="sitWho">누가</label><input type="text" id="sitWho" placeholder="예) 초등학교 3학년 담임교사인 내가"></div>
+          <div><label class="lbl" for="sitWhen">언제</label><input type="text" id="sitWhen" placeholder="예) 아침 활동 시간과 쉬는 시간에"></div>
+          <div><label class="lbl" for="sitWhere">어디서</label><input type="text" id="sitWhere" placeholder="예) 교실 TV와 학생 태블릿에서"></div>
+          <div><label class="lbl" for="sitWhy">왜</label><input type="text" id="sitWhy" placeholder="예) 종이 스티커판은 관리가 번거로워서"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="num">3</div><h2>목적</h2><small>무엇을 만들고 싶나요?</small></div>
+        <textarea id="purpose" rows="3" placeholder="예) 학생별 칭찬 스티커를 쉽게 붙이고, 모은 개수를 한눈에 볼 수 있는 웹앱을 만들고 싶다."></textarea>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="num">4</div><h2>기능</h2><small>한 줄에 기능 하나씩</small></div>
+        <p class="hint">줄을 바꿀 때마다 기능 번호가 자동으로 붙습니다. 구체적으로 적을수록 원하는 웹앱이 나옵니다.</p>
+        <textarea id="features" rows="6" placeholder="학생 이름 목록을 등록하고 수정할 수 있다.&#10;학생 이름을 누르면 칭찬 스티커가 1개씩 붙는다.&#10;스티커 10개를 모으면 축하 화면이 나온다.&#10;교사는 스티커를 되돌리거나 초기화할 수 있다."></textarea>
+        <div class="counter" id="featureCount">기능 0개</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="num">5</div><h2>디자인</h2><small>마음에 드는 예시를 골라 주세요</small></div>
+        <div class="designs" id="designs"></div>
+        <div class="selected-desc" id="selectedDesc"></div>
+        <div id="customWrap" style="display:none; margin-top:12px;">
+          <label class="lbl" for="customDesign">원하는 디자인을 직접 적어 주세요</label>
+          <textarea id="customDesign" rows="3" placeholder="예) 칠판처럼 짙은 초록 배경에 분필 느낌의 흰 글씨, 버튼은 노란 포스트잇 모양으로 만든다."></textarea>
+        </div>
+
+        <div class="sub-title">주로 사용할 색과 비율 <span class="total" id="totalBadge">합계 100%</span></div>
+        <div class="ratio-bar" id="ratioBar"></div>
+        <div id="colorRows"></div>
+        <button class="btn btn-ghost btn-sm" type="button" id="addColorBtn"><svg class="icon"><use href="#i-plus"/></svg>색 추가</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="num">6</div><h2>첨부자료</h2><small>선택 사항</small></div>
+        <p class="hint">클로드에게 함께 보낼 자료가 있다면 종류를 고르고 내용을 적어 주세요.</p>
+        <div id="attachList"></div>
+        <button class="btn btn-ghost btn-sm" type="button" id="addAttachBtn"><svg class="icon"><use href="#i-plus"/></svg>첨부자료 추가</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="num">7</div><h2>개발 및 배포 조건</h2></div>
+        <div id="condList"></div>
+      </div>
+    </section>
+
+    <!-- 결과 영역 -->
+    <aside class="side">
+      <div class="card">
+        <div class="card-head"><div class="num out"><svg class="icon" style="width:18px;height:18px"><use href="#i-spark"/></svg></div><h2>완성 프롬프트</h2></div>
+        <div class="notice" id="manualNotice">
+          <span class="grow" id="manualText">직접 고친 내용이 있어 자동 정리를 멈췄습니다.</span>
+          <button class="btn btn-sm btn-ghost" type="button" id="undoBtn" style="display:none"><svg class="icon"><use href="#i-undo"/></svg>되돌리기</button>
+          <button class="btn btn-sm btn-accent" type="button" id="rebuildBtn"><svg class="icon"><use href="#i-refresh"/></svg>입력 내용으로 다시 만들기</button>
+        </div>
+        <textarea class="output" id="output" spellcheck="false"></textarea>
+        <div class="meta" id="outMeta">0자</div>
+        <div class="actions">
+          <button class="btn btn-primary" type="button" id="copyBtn"><svg class="icon"><use href="#i-copy"/></svg>복사하기</button>
+          <button class="btn btn-success" type="button" id="saveBtn"><svg class="icon"><use href="#i-save"/></svg>기록에 저장</button>
+          <button class="btn btn-accent" type="button" id="aiBtn"><svg class="icon"><use href="#i-spark"/></svg>AI로 다듬기</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="num" style="background:var(--success)"><svg class="icon" style="width:18px;height:18px"><use href="#i-save"/></svg></div><h2>저장 기록</h2><small id="historyCount"></small></div>
+        <div class="history" id="historyList"><div class="empty">기록을 불러오는 중…</div></div>
+        <div class="h-foot" id="historyFoot" style="display:none">
+          <a class="btn btn-sm btn-ghost" id="sheetLink" href="#" target="_blank" rel="noopener" style="display:none"><svg class="icon"><use href="#i-sheet"/></svg>기록 시트 열기</a>
+          <button type="button" class="btn btn-sm btn-ghost" id="pinBtn"><svg class="icon"><use href="#i-key"/></svg>비밀번호 바꾸기</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="lockBtn"><svg class="icon"><use href="#i-lock"/></svg>이 기기 잠그기</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <div class="dlg-back" id="dlgBack"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+
+  <script>
+    /* ---------- 기본 데이터 ---------- */
+    var DESIGNS = [
+      { id: 'flat', name: '플랫', short: '그림자 없는 선명한 단색', desc: '그림자 없이 선명한 단색 면과 단순한 아이콘으로 구성한다.',
+        colors: [['주조색', '#2563EB'], ['배경색', '#FFFFFF'], ['강조색', '#F59E0B']] },
+      { id: 'minimal', name: '미니멀', short: '넓은 여백, 꼭 필요한 것만', desc: '넓은 여백과 적은 수의 색, 얇은 선과 깔끔한 글꼴로 꼭 필요한 요소만 보여준다.',
+        colors: [['배경색', '#FFFFFF'], ['글자색', '#111827'], ['보조색', '#9CA3AF']] },
+      { id: 'material', name: '머티리얼', short: '은은한 그림자의 카드', desc: '구글 머티리얼 디자인처럼 둥근 카드에 은은한 그림자를 주고, 또렷한 강조색 버튼을 사용한다.',
+        colors: [['배경색', '#FFFBFE'], ['주조색', '#6750A4'], ['보조색', '#E8DEF8']] },
+      { id: 'pastel', name: '파스텔 귀여운', short: '부드럽고 친근한 느낌', desc: '부드러운 파스텔 색과 둥근 모서리, 큼직한 버튼으로 아이들이 쓰기 편하고 친근한 느낌을 준다.',
+        colors: [['배경색', '#FFF5F7'], ['주조색', '#FFB5C2'], ['강조색', '#A0C4FF']] },
+      { id: 'dark', name: '다크 모드', short: '어두운 배경, 밝은 글자', desc: '어두운 배경에 밝은 글자와 선명한 강조색을 사용해 눈의 피로를 줄인다.',
+        colors: [['배경색', '#111827'], ['카드색', '#1F2937'], ['강조색', '#22D3EE']] },
+      { id: 'glass', name: '글래스모피즘', short: '반투명 유리 카드', desc: '화사한 그라데이션 배경 위에 반투명 유리 같은 카드와 흐림(blur) 효과를 사용한다.',
+        colors: [['주조색', '#7C3AED'], ['보조색', '#EC4899'], ['카드색', '#FFFFFF']] },
+      { id: 'neumorph', name: '뉴모피즘', short: '튀어나온 듯한 입체감', desc: '배경과 같은 색의 요소에 밝고 어두운 그림자를 주어 튀어나오거나 눌린 듯한 부드러운 입체감을 준다.',
+        colors: [['배경색', '#E0E5EC'], ['그림자색', '#A3B1C6'], ['강조색', '#4F46E5']] },
+      { id: 'brutal', name: '네오 브루탈리즘', short: '굵은 테두리, 강렬한 원색', desc: '굵은 검정 테두리와 원색 면, 어긋난 단색 그림자로 강렬하고 개성 있게 표현한다.',
+        colors: [['배경색', '#FFF8DC'], ['주조색', '#FFE600'], ['강조색', '#FF5C8A']] },
+      { id: 'retro', name: '레트로 픽셀', short: '8비트 게임 느낌', desc: '8비트 게임처럼 픽셀 글꼴, 각진 모서리, 선명한 원색을 사용해 게임 화면 느낌을 준다.',
+        colors: [['배경색', '#1A1C2C'], ['주조색', '#41A6F6'], ['강조색', '#FFCD75']] },
+      { id: 'paper', name: '종이·손그림', short: '따뜻한 공책 느낌', desc: '줄 공책 같은 종이 배경, 손글씨 느낌 글꼴, 삐뚤빼뚤한 손그림 테두리로 따뜻한 느낌을 준다.',
+        colors: [['배경색', '#FFF8E7'], ['글자색', '#3D3D3D'], ['강조색', '#E76F51']] },
+      { id: 'custom', name: '직접 입력', short: '원하는 디자인을 글로 적기', desc: '', colors: null }
+    ];
+    var DEFAULT_PCTS = [60, 30, 10];
+
+    var ATTACH_TYPES = {
+      '문서': '예) 학급 규칙.hwp — 규칙 목록을 앱의 체크리스트 항목으로 사용해 주세요.',
+      '사진': '예) 교실 자리 배치 사진 — 자리 배치 화면을 이 사진처럼 만들어 주세요.',
+      '영상': '예) 수업 영상 링크 — 3분~5분 부분의 활동 순서를 앱에 반영해 주세요.',
+      'URL': '예) https://example.com — 이 사이트의 메뉴 구성을 참고해 주세요.',
+      '글': '예) 아래 학생 명단을 기본 데이터로 넣어 주세요.\n김가람, 이나래, 박다솜 …'
+    };
+
+    var CONDITIONS = [
+      { text: '구글 앱스스크립트를 이용하여 데이터를 보관하고 배포한다.', fixed: true },
+      { text: '프론트엔드(Index.html)와 백엔드(Code.gs) 파일을 나누어 작성한다.' },
+      { text: '각 파일의 코드는 생략 없이 전체를 제공한다.' },
+      { text: '스프레드시트 연결부터 웹앱 배포까지 순서대로 안내한다.' },
+      { text: '휴대폰과 태블릿 화면에서도 쓰기 편하게 만든다.' },
+      { text: '문장이 길어 줄을 넘어갈 때, 단어 단위로 넘어가게 만든다(word-break: keep-all).' },
+      { text: '요구 사항 중 모호한 부분은 만들기 전에 먼저 질문한다.' }
+    ];
+
+    /* ---------- 상태 ---------- */
+    var state = {
+      design: 'flat',
+      colors: [],
+      attachments: [],
+      conds: CONDITIONS.map(function () { return true; })
+    };
+    var manual = false;      // 완성 프롬프트를 직접 고쳤거나 AI로 다듬은 상태
+    var beforeAI = null;     // AI 다듬기 전 내용 (되돌리기용)
+    var historyCache = [];
+
+    function $(id) { return document.getElementById(id); }
+    function icon(name) { return '<svg class="icon"><use href="#i-' + name + '"/></svg>'; }
+
+    /* ---------- 서버 호출 ----------
+       ① GitHub Pages(앱으로 설치한 PWA): 아래 API_URL(앱스크립트 웹앱 /exec)로 fetch
+       ② 앱스크립트 웹앱 주소에서 열었을 때: google.script.run.api
+       ③ 미리보기(주소 뒤에 ?preview): 이 브라우저에만 임시 저장
+       저장 기록·AI 다듬기는 비밀번호를 넣은 기기에서만 쓸 수 있어요(프롬프트 만들기는 언제나 가능). */
+    var API_URL = 'https://script.google.com/macros/s/AKfycbwT6Ze8GhMkmYOHsT2BQ7U2I7b0uHC4aIYBvPSW1OEmxUQPisx1EAaOGhnsBvFlV-C52A/exec';
+    var TOK_KEY = 'wp_token', DRAFT_KEY = 'wp_draft';
+    var HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+    var PREVIEW = !HAS_GAS && (/[?&]preview\b/.test(location.search) || !/^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL));
+    var token = '';
+    try { token = localStorage.getItem(TOK_KEY) || ''; } catch (e) {}
+    function setToken(t) { token = t || ''; try { if (token) localStorage.setItem(TOK_KEY, token); else localStorage.removeItem(TOK_KEY); } catch (e) {} }
+
+    function parseRes(txt) {
+      var r;
+      try { r = typeof txt === 'string' ? JSON.parse(txt) : txt; } catch (e) { throw new Error('서버 응답을 읽지 못했어요. 잠시 후 다시 해 주세요.'); }
+      if (!r || r.error) { var err = new Error((r && r.error) || '서버 오류가 났어요.'); err.auth = !!(r && r.auth); throw err; }
+      return r.data;
+    }
+    function rawApi(action, args) {
+      args = args || {};
+      if (PREVIEW) return new Promise(function (res, rej) { setTimeout(function () { try { res(localServer[action](args)); } catch (e) { rej(e); } }, 150); });
+      if (HAS_GAS) {
+        return new Promise(function (res, rej) {
+          google.script.run.withSuccessHandler(res).withFailureHandler(function (err) { rej(new Error(err && err.message ? err.message : String(err))); }).api(token, action, args);
+        }).then(parseRes);
+      }
+      if (!navigator.onLine) return Promise.reject(new Error('인터넷에 연결되어 있지 않아요. 연결한 뒤 다시 눌러 주세요.'));
+      var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 90000);
+      return fetch(API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ token: token, action: action, args: args }), redirect: 'follow', signal: ctl ? ctl.signal : undefined
+      }).catch(function (e) {
+        throw new Error(e && e.name === 'AbortError' ? '서버 응답이 너무 늦어요. 잠시 후 다시 해 주세요.' : '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
+      }).then(function (r) {
+        clearTimeout(timer);
+        if (!r.ok) throw new Error('서버 오류가 났어요. (' + r.status + ')');
+        return r.text();
+      }).then(parseRes);
+    }
+    /** 비밀번호가 필요한 요청: 잠겨 있으면 비밀번호 창을 띄우고, 풀리면 다시 보내요 */
+    function api(action, args) {
+      return rawApi(action, args).catch(function (e) {
+        if (!e.auth) throw e;
+        setToken('');
+        return unlock().then(function () { return rawApi(action, args); });
+      });
+    }
+    var localServer = {
+      _read: function () { try { return JSON.parse(localStorage.getItem('promptHistory') || '[]'); } catch (e) { return []; } },
+      _write: function (list) { try { localStorage.setItem('promptHistory', JSON.stringify(list)); } catch (e) {} },
+      status: function () { return { hasPin: true, authed: true, aiReady: false }; },
+      getHistory: function () { return { list: localServer._read().slice().reverse(), sheetUrl: '' }; },
+      saveHistory: function (a) {
+        var list = localServer._read();
+        var d = new Date();
+        function p(n) { return (n < 10 ? '0' : '') + n; }
+        var item = { id: 'P' + d.getTime(), savedAt: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()),
+          name: (a.name || '').trim() || '(이름 없음)', prompt: a.prompt, form: a.form || '' };
+        list.push(item); localServer._write(list); return item;
+      },
+      deleteHistory: function (a) { localServer._write(localServer._read().filter(function (h) { return h.id !== a.id; })); return true; },
+      refinePrompt: function () { throw new Error('미리보기 모드에서는 AI 다듬기를 쓸 수 없습니다.'); },
+      login: function () { return { token: 'preview' }; }, setPin: function () { return { token: 'preview' }; }, changePin: function () { return { token: 'preview' }; }
+    };
+
+    /* ---------- 대화 상자 ---------- */
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function openDlg(html) { $('dlg').innerHTML = html; $('dlgBack').classList.add('show'); var f = $('dlg').querySelector('input'); if (f) setTimeout(function () { f.focus(); }, 50); }
+    function closeDlg() { $('dlgBack').classList.remove('show'); $('dlg').innerHTML = ''; }
+
+    /** 비밀번호 창: kind = 'setup'(처음 정하기) | 'login'(넣기) | 'change'(바꾸기). 성공하면 열쇠를 기억해요 */
+    function pinDialog(kind) {
+      return new Promise(function (resolve, reject) {
+        var T = {
+          setup: ['🔐 이 앱의 비밀번호 정하기', '저장 기록과 AI 다듬기는 선생님만 쓸 수 있게 비밀번호로 잠가 둬요. 처음 한 번만 정하면 되고, 기기마다 한 번씩 넣으면 180일 동안 기억해요.', '정하기'],
+          login: ['🔒 비밀번호를 넣어 주세요', '저장 기록과 AI 다듬기는 비밀번호를 넣은 기기에서만 쓸 수 있어요. 한 번 넣으면 이 기기는 180일 동안 기억해요.', '잠금 풀기'],
+          change: ['🔑 비밀번호 바꾸기', '바꾸면 다른 기기는 모두 잠겨서, 새 비밀번호를 다시 넣어야 해요.', '바꾸기']
+        }[kind];
+        openDlg('<form id="pinForm" autocomplete="off"><h3>' + T[0] + '</h3><p>' + T[1] + '</p>' +
+          (kind === 'change' ? '<label class="lbl" for="pinOld">지금 비밀번호</label><input type="password" id="pinOld" autocomplete="current-password">' : '') +
+          '<label class="lbl" for="pin1">' + (kind === 'login' ? '비밀번호' : '새 비밀번호 (6자 이상)') + '</label><input type="password" id="pin1" autocomplete="' + (kind === 'login' ? 'current-password' : 'new-password') + '">' +
+          (kind === 'login' ? '' : '<label class="lbl" for="pin2">한 번 더</label><input type="password" id="pin2" autocomplete="new-password">') +
+          '<div class="err" id="pinErr"></div><div class="row"><button type="button" class="btn" id="pinLater">나중에</button><button type="submit" class="btn btn-primary" id="pinGo">' + T[2] + '</button></div></form>');
+        $('pinLater').onclick = function () { closeDlg(); reject(new Error(kind === 'change' ? '비밀번호를 바꾸지 않았어요.' : '비밀번호를 넣어야 저장·AI 다듬기를 쓸 수 있어요.')); };
+        $('pinForm').onsubmit = function (e) {
+          e.preventDefault();
+          var p1 = $('pin1').value, err = $('pinErr');
+          if (kind !== 'login') {
+            if (p1.length < 6) { err.textContent = '6자 이상으로 정해 주세요.'; return; }
+            if (p1 !== $('pin2').value) { err.textContent = '두 번 넣은 비밀번호가 달라요.'; return; }
+          } else if (!p1) { err.textContent = '비밀번호를 넣어 주세요.'; return; }
+          var go = $('pinGo'); go.disabled = true; err.textContent = '';
+          var req = kind === 'setup' ? rawApi('setPin', { pin: p1 }) : kind === 'login' ? rawApi('login', { pin: p1 })
+            : rawApi('changePin', { old: $('pinOld').value, pin: p1 });
+          req.then(function (r) { setToken(r.token); closeDlg(); resolve(); })
+            .catch(function (e) {
+              go.disabled = false; err.textContent = e.message;
+              if (/이미 비밀번호가/.test(e.message)) setTimeout(function () { closeDlg(); pinDialog('login').then(resolve, reject); }, 1200);
+            });
+        };
+      });
+    }
+    var unlocking = null;
+    /** 잠겨 있으면 비밀번호 창(처음이면 정하기, 아니면 넣기)을 띄워요. 여러 번 불러도 창은 하나만 */
+    function unlock() {
+      if (unlocking) return unlocking;
+      unlocking = rawApi('status').then(function (st) { return pinDialog(st.hasPin ? 'login' : 'setup'); })
+        .then(function () { unlocking = null; loadHistory(); }, function (e) { unlocking = null; throw e; });
+      return unlocking;
+    }
+
+    /* ---------- 디자인 ---------- */
+    function renderDesigns() {
+      var html = DESIGNS.map(function (d) {
+        var pv = d.id === 'custom'
+          ? '<div class="pv pv-custom">' + icon('pen') + '</div>'
+          : '<div class="pv pv-' + d.id + '"><b></b><i></i><u></u></div>';
+        return '<button type="button" class="dcard' + (state.design === d.id ? ' selected' : '') + '" data-id="' + d.id + '">' +
+          pv + '<div class="dname">' + d.name + '<span class="chk">' + icon('check') + '</span></div>' +
+          '<div class="ddesc">' + d.short + '</div></button>';
+      }).join('');
+      $('designs').innerHTML = html;
+      var d = getDesign();
+      $('customWrap').style.display = d.id === 'custom' ? 'block' : 'none';
+      $('selectedDesc').innerHTML = d.id === 'custom'
+        ? '<b>직접 입력</b> — 아래 칸에 원하는 디자인을 자유롭게 적어 주세요.'
+        : '<b>' + d.name + '</b> — ' + d.desc;
+    }
+    function getDesign() {
+      for (var i = 0; i < DESIGNS.length; i++) if (DESIGNS[i].id === state.design) return DESIGNS[i];
+      return DESIGNS[0];
+    }
+    function selectDesign(id) {
+      state.design = id;
+      var d = getDesign();
+      if (d.colors) {
+        state.colors = d.colors.map(function (c, i) { return { role: c[0], color: c[1], pct: DEFAULT_PCTS[i] }; });
+        renderColors();
+      }
+      renderDesigns();
+      if (id === 'custom') $('customDesign').focus();
+      update();
+    }
+
+    /* ---------- 색상 비율 ---------- */
+    function renderColors() {
+      var box = $('colorRows');
+      box.innerHTML = '';
+      state.colors.forEach(function (c, i) {
+        var row = document.createElement('div');
+        row.className = 'color-row';
+        row.innerHTML =
+          '<input type="color" aria-label="색 선택">' +
+          '<input type="text" class="hex" maxlength="7" aria-label="색 코드">' +
+          '<input type="text" class="role" placeholder="용도 (예: 배경색)" aria-label="색 용도">' +
+          '<div class="pct"><input type="text" inputmode="numeric" maxlength="3" aria-label="비율"></div>' +
+          '<button type="button" class="btn btn-icon" aria-label="색 삭제">' + icon('trash') + '</button>';
+        var picker = row.children[0], hex = row.children[1], role = row.children[2], pct = row.children[3].firstChild, del = row.children[4];
+        picker.value = c.color; hex.value = c.color; role.value = c.role; pct.value = c.pct;
+        picker.addEventListener('input', function () { c.color = picker.value.toUpperCase(); hex.value = c.color; drawRatio(); update(); });
+        hex.addEventListener('input', function () {
+          var v = hex.value.trim(); if (v.charAt(0) !== '#') v = '#' + v;
+          if (/^#[0-9a-fA-F]{6}$/.test(v)) { c.color = v.toUpperCase(); picker.value = c.color; drawRatio(); update(); }
+        });
+        role.addEventListener('input', function () { c.role = role.value; update(); });
+        pct.addEventListener('input', function () {
+          pct.value = pct.value.replace(/[^0-9]/g, '');
+          c.pct = Math.min(100, parseInt(pct.value || '0', 10)); drawRatio(); update();
+        });
+        del.addEventListener('click', function () { state.colors.splice(i, 1); renderColors(); update(); });
+        box.appendChild(row);
+      });
+      drawRatio();
+    }
+    function drawRatio() {
+      var total = state.colors.reduce(function (s, c) { return s + (c.pct || 0); }, 0);
+      var badge = $('totalBadge');
+      badge.textContent = '합계 ' + total + '%' + (total === 100 ? '' : ' (100%로 맞춰 주세요)');
+      badge.className = 'total' + (total === 100 || state.colors.length === 0 ? '' : ' bad');
+      badge.style.display = state.colors.length ? '' : 'none';
+      $('ratioBar').innerHTML = state.colors.map(function (c) {
+        return '<span style="background:' + c.color + ';width:' + (total ? (c.pct / Math.max(total, 100) * 100) : 0) + '%"></span>';
+      }).join('');
+      $('ratioBar').style.display = state.colors.length ? '' : 'none';
+    }
+
+    /* ---------- 첨부자료 ---------- */
+    function renderAttachments() {
+      var box = $('attachList');
+      box.innerHTML = '';
+      if (!state.attachments.length) {
+        box.innerHTML = '<div class="empty">첨부자료가 없습니다. 필요하면 아래 버튼으로 추가하세요.</div>';
+        return;
+      }
+      state.attachments.forEach(function (a, i) {
+        var item = document.createElement('div');
+        item.className = 'attach-item';
+        var types = Object.keys(ATTACH_TYPES).map(function (t) {
+          return '<button type="button" class="type-btn' + (a.type === t ? ' on' : '') + '" data-type="' + t + '">' + t + '</button>';
+        }).join('');
+        item.innerHTML = '<div class="attach-top"><div class="types">' + types + '</div>' +
+          '<button type="button" class="btn btn-icon" aria-label="첨부자료 삭제">' + icon('trash') + '</button></div>' +
+          '<textarea rows="2"></textarea>';
+        var ta = item.querySelector('textarea');
+        ta.value = a.text; ta.placeholder = ATTACH_TYPES[a.type];
+        ta.addEventListener('input', function () { a.text = ta.value; update(); });
+        item.querySelectorAll('.type-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            a.type = b.getAttribute('data-type');
+            item.querySelectorAll('.type-btn').forEach(function (x) { x.classList.toggle('on', x === b); });
+            ta.placeholder = ATTACH_TYPES[a.type];
+            update();
+          });
+        });
+        item.querySelector('.btn-icon').addEventListener('click', function () { state.attachments.splice(i, 1); renderAttachments(); update(); });
+        box.appendChild(item);
+      });
+    }
+
+    /* ---------- 개발 및 배포 조건 ---------- */
+    function renderConditions() {
+      $('condList').innerHTML = CONDITIONS.map(function (c, i) {
+        var no = '(' + (i + 1) + ') ';
+        if (c.fixed) {
+          return '<div class="cond locked"><svg class="icon lock"><use href="#i-lock"/></svg>' +
+            '<div class="cond-text">' + no + c.text + '<span class="tag">항상 포함</span></div></div>';
+        }
+        return '<label class="cond' + (state.conds[i] ? '' : ' off') + '"><input type="checkbox" data-i="' + i + '"' + (state.conds[i] ? ' checked' : '') + '>' +
+          '<div class="cond-text">' + no + c.text + '</div></label>';
+      }).join('');
+      $('condList').querySelectorAll('input[type=checkbox]').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          var i = +cb.getAttribute('data-i');
+          state.conds[i] = cb.checked;
+          cb.parentNode.classList.toggle('off', !cb.checked);
+          update();
+        });
+      });
+    }
+
+    /* ---------- 프롬프트 만들기 ---------- */
+    function val(id) { return $(id).value.trim(); }
+    function buildPrompt() {
+      var L = [];
+      var name = val('appName');
+      L.push('# 웹앱 제작 요청: ' + (name || '(웹앱 이름)'));
+      L.push('');
+      L.push('아래 내용을 바탕으로 웹앱을 만들어 주세요.');
+
+      var sit = [['누가', val('sitWho')], ['언제', val('sitWhen')], ['어디서', val('sitWhere')], ['왜', val('sitWhy')]]
+        .filter(function (s) { return s[1]; });
+      if (sit.length) {
+        L.push('', '## 상황');
+        sit.forEach(function (s) { L.push('- ' + s[0] + ': ' + s[1]); });
+      }
+
+      var purpose = val('purpose');
+      if (purpose) L.push('', '## 목적', purpose);
+
+      var feats = featureList();
+      if (feats.length) {
+        L.push('', '## 기능');
+        feats.forEach(function (f, i) { L.push((i + 1) + '. ' + f); });
+      }
+
+      var d = getDesign();
+      var designLines = [];
+      if (d.id === 'custom') {
+        var custom = val('customDesign');
+        if (custom) custom.split('\n').forEach(function (line) { if (line.trim()) designLines.push('- ' + line.trim()); });
+      } else {
+        designLines.push('- ' + d.name + ' 디자인: ' + d.desc);
+      }
+      var colors = state.colors.filter(function (c) { return c.pct > 0; });
+      if (colors.length) {
+        designLines.push('- 주요 색상과 사용 비율:');
+        colors.forEach(function (c) {
+          designLines.push('  - ' + (c.role.trim() ? c.role.trim() + ' ' : '') + c.color + ' (' + c.pct + '%)');
+        });
+      }
+      if (designLines.length) {
+        L.push('', '## 디자인');
+        designLines.forEach(function (line) { L.push(line); });
+      }
+
+      var att = state.attachments.filter(function (a) { return a.text.trim(); });
+      if (att.length) {
+        L.push('', '## 첨부 자료');
+        att.forEach(function (a) {
+          var lines = a.text.trim().split('\n');
+          L.push('- [' + a.type + '] ' + lines[0].trim());
+          lines.slice(1).forEach(function (l) { L.push('  ' + l); });
+        });
+        L.push('', '첨부한 자료를 먼저 확인하고, 그 내용을 웹앱에 반영해 주세요.');
+      }
+
+      L.push('', '## 개발 및 배포 조건');
+      CONDITIONS.forEach(function (c, i) { if (c.fixed || state.conds[i]) L.push('- ' + c.text); });
+      return L.join('\n');
+    }
+    function featureList() {
+      return $('features').value.split('\n')
+        .map(function (l) { return l.replace(/^\s*(\d+\s*[.)]|[-*•·])\s*/, '').trim(); })
+        .filter(function (l) { return l; });
+    }
+
+    function update() {
+      $('featureCount').textContent = '기능 ' + featureList().length + '개';
+      if (manual) { $('manualNotice').classList.add('show'); saveDraft(); return; }
+      $('output').value = buildPrompt();
+      updateMeta(); saveDraft();
+    }
+
+    /* ---------- 쓰던 내용 자동 저장(이 기기) : 앱을 닫았다 열어도 이어서 쓸 수 있어요 ---------- */
+    var draftT = null, draftOn = false;
+    function saveDraft() {
+      if (!draftOn) return;
+      clearTimeout(draftT);
+      draftT = setTimeout(function () {
+        try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ form: getForm(), output: $('output').value, manual: manual, at: Date.now() })); } catch (e) {}
+      }, 400);
+    }
+    function restoreDraft() {
+      var d = null;
+      try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) {}
+      if (!d || !d.form) return false;
+      setForm(d.form);
+      if (d.manual) { $('output').value = d.output || ''; updateMeta(); setManual(true, '이어서 쓰던 내용을 불러왔어요. 자동 정리를 멈췄습니다.'); }
+      return true;
+    }
+    function clearDraft() { clearTimeout(draftT); try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+    function updateMeta() { $('outMeta').textContent = $('output').value.length.toLocaleString() + '자'; }
+    function setManual(on, text) {
+      manual = on;
+      $('manualNotice').classList.toggle('show', on);
+      if (text) $('manualText').textContent = text;
+      $('undoBtn').style.display = beforeAI !== null && on ? '' : 'none';
+    }
+
+    /* ---------- 입력값 저장/복원 (기록 불러오기용) ---------- */
+    var FIELDS = ['appName', 'sitWho', 'sitWhen', 'sitWhere', 'sitWhy', 'purpose', 'features', 'customDesign'];
+    function getForm() {
+      var f = {};
+      FIELDS.forEach(function (id) { f[id] = $(id).value; });
+      f.design = state.design; f.colors = state.colors; f.attachments = state.attachments; f.conds = state.conds;
+      return f;
+    }
+    function setForm(f) {
+      FIELDS.forEach(function (id) { $(id).value = f[id] || ''; });
+      state.design = f.design || 'flat';
+      state.colors = (f.colors || []).map(function (c) { return { role: c.role || '', color: c.color || '#000000', pct: +c.pct || 0 }; });
+      state.attachments = (f.attachments || []).map(function (a) { return { type: ATTACH_TYPES[a.type] ? a.type : 'URL', text: a.text || '' }; });
+      state.conds = CONDITIONS.map(function (c, i) { return c.fixed ? true : (f.conds ? f.conds[i] !== false : true); });
+      renderDesigns(); renderColors(); renderAttachments(); renderConditions();
+    }
+
+    /* ---------- 복사 ---------- */
+    function copyText(text) {
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+        var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        return ok ? Promise.resolve() : Promise.reject(new Error('복사하지 못했습니다. 프롬프트를 길게 눌러 직접 복사해 주세요.'));
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).catch(fallback);
+      }
+      return fallback();
+    }
+
+    /* ---------- 기록 ---------- */
+    var unlocked = false;
+    function loadHistory() {
+      if (!token && !PREVIEW) return renderLocked();
+      rawApi('getHistory').then(function (r) {
+        unlocked = true; historyCache = (r && r.list) || []; renderHistory();
+        var link = $('sheetLink');
+        if (r && r.sheetUrl) { link.href = r.sheetUrl; link.style.display = ''; } else link.style.display = 'none';
+        $('historyFoot').style.display = PREVIEW ? 'none' : '';
+      }).catch(function (e) {
+        if (e.auth) { setToken(''); return renderLocked(); }
+        $('historyList').innerHTML = ''; var d = document.createElement('div'); d.className = 'empty';
+        d.textContent = navigator.onLine ? '기록을 불러오지 못했습니다: ' + e.message : '인터넷에 연결되면 기록을 불러와요.';
+        $('historyList').appendChild(d);
+      });
+    }
+    /** 잠긴 상태: 비밀번호를 넣으면 기록이 보여요 */
+    function renderLocked() {
+      unlocked = false; historyCache = [];
+      $('historyCount').textContent = ''; $('historyFoot').style.display = 'none';
+      var box = $('historyList');
+      box.innerHTML = '<div class="locked"><div class="big">🔒</div><div id="lockMsg">저장 기록은 비밀번호를 넣으면 보여요.</div>' +
+        '<button type="button" class="btn btn-primary btn-sm" id="unlockBtn">' + icon('lock') + '잠금 풀기</button></div>';
+      $('unlockBtn').onclick = function () { unlock().catch(function (e) { toast(e.message, true); }); };
+      if (navigator.onLine) rawApi('status').then(function (st) {
+        if (st.hasPin || !$('lockMsg')) return;
+        $('lockMsg').textContent = '처음이에요! 비밀번호를 정하면 저장 기록과 AI 다듬기를 쓸 수 있어요.';
+        $('unlockBtn').innerHTML = icon('key') + '비밀번호 정하기';
+      }).catch(function () {});
+    }
+    function renderHistory() {
+      var box = $('historyList');
+      box.innerHTML = '';
+      $('historyCount').textContent = historyCache.length ? historyCache.length + '개' : '';
+      if (!historyCache.length) {
+        box.innerHTML = '<div class="empty">아직 저장한 기록이 없습니다.</div>';
+        return;
+      }
+      historyCache.forEach(function (h) {
+        var item = document.createElement('div');
+        item.className = 'h-item';
+        var name = document.createElement('div'); name.className = 'h-name'; name.textContent = h.name;
+        var date = document.createElement('div'); date.className = 'h-date'; date.textContent = h.savedAt;
+        var pv = document.createElement('div'); pv.className = 'h-preview';
+        pv.textContent = h.prompt.replace(/^# .*\n+/, '').replace(/[#\n]+/g, ' ').trim();
+        var btns = document.createElement('div'); btns.className = 'h-btns';
+        btns.innerHTML =
+          '<button type="button" class="btn btn-sm btn-ghost">' + icon('open') + '불러오기</button>' +
+          '<button type="button" class="btn btn-sm btn-ghost">' + icon('copy') + '복사</button>' +
+          '<button type="button" class="btn btn-sm btn-del">' + icon('trash') + '<span>삭제</span></button>';
+        var b = btns.querySelectorAll('button');
+        b[0].addEventListener('click', function () { openHistory(h); });
+        b[1].addEventListener('click', function () {
+          copyText(h.prompt).then(function () { toast('복사했습니다. 클로드에 붙여 넣으세요!'); }, function (e) { toast(e.message, true); });
+        });
+        armButton(b[2], '정말 삭제할까요?', function () { removeHistory(h, b[2]); });
+        item.appendChild(name); item.appendChild(date); item.appendChild(pv); item.appendChild(btns);
+        box.appendChild(item);
+      });
+    }
+    function openHistory(h) {
+      if (h.form) {
+        try { setForm(JSON.parse(h.form)); } catch (e) {}
+      }
+      beforeAI = null;
+      var generated = buildPrompt();
+      $('output').value = h.prompt;
+      updateMeta();
+      if (generated !== h.prompt) setManual(true, '저장된 프롬프트를 불러왔습니다. 자동 정리를 멈췄습니다.');
+      else setManual(false);
+      saveDraft();
+      $('output').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast('"' + h.name + '" 기록을 불러왔습니다.');
+    }
+    function removeHistory(h, btn) {
+      btn.disabled = true;
+      api('deleteHistory', { id: h.id }).then(function () {
+        historyCache = historyCache.filter(function (x) { return x.id !== h.id; });
+        renderHistory();
+        toast('기록을 삭제했습니다.');
+      }).catch(function (e) { btn.disabled = false; toast(e.message, true); });
+    }
+
+    /* 두 번 눌러야 실행되는 버튼 (실수 방지) */
+    function armButton(btn, armedText, action) {
+      var label = btn.querySelector('span'), original = label.textContent, timer = null;
+      btn.addEventListener('click', function () {
+        if (btn.classList.contains('armed')) {
+          clearTimeout(timer); btn.classList.remove('armed'); label.textContent = original; action();
+          return;
+        }
+        btn.classList.add('armed'); label.textContent = armedText;
+        timer = setTimeout(function () { btn.classList.remove('armed'); label.textContent = original; }, 3000);
+      });
+    }
+
+    /* ---------- 알림 ---------- */
+    var toastTimer = null;
+    function toast(msg, isError) {
+      var t = $('toast');
+      t.textContent = msg; t.className = 'toast show' + (isError ? ' error' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.className = 'toast' + (isError ? ' error' : ''); }, isError ? 5000 : 2500);
+    }
+    function busy(btn, on, text) {
+      if (on) { btn._html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<svg class="icon spin"><use href="#i-loader"/></svg>' + text; }
+      else { btn.disabled = false; btn.innerHTML = btn._html; }
+    }
+
+    /* ---------- 이벤트 연결 ---------- */
+    function init() {
+      if (PREVIEW) $('modeBadge').style.display = 'inline-block';
+      selectDesign('flat');
+      renderAttachments();
+      renderConditions();
+
+      $('designs').addEventListener('click', function (e) {
+        var card = e.target.closest('.dcard'); if (card) selectDesign(card.getAttribute('data-id'));
+      });
+      $('form').addEventListener('input', function (e) {
+        if (FIELDS.indexOf(e.target.id) !== -1) update();
+      });
+      $('addColorBtn').addEventListener('click', function () {
+        var used = state.colors.reduce(function (s, c) { return s + c.pct; }, 0);
+        state.colors.push({ role: '', color: '#94A3B8', pct: Math.max(0, 100 - used) });
+        renderColors(); update();
+      });
+      $('addAttachBtn').addEventListener('click', function () {
+        state.attachments.push({ type: 'URL', text: '' });
+        renderAttachments(); update();
+        var tas = $('attachList').querySelectorAll('textarea'); if (tas.length) tas[tas.length - 1].focus();
+      });
+
+      $('output').addEventListener('input', function () {
+        updateMeta();
+        if (!manual) setManual(true, '직접 고친 내용이 있어 자동 정리를 멈췄습니다.');
+        saveDraft();
+      });
+      $('rebuildBtn').addEventListener('click', function () {
+        beforeAI = null; setManual(false); update(); toast('입력 내용으로 다시 만들었습니다.');
+      });
+      $('undoBtn').addEventListener('click', function () {
+        if (beforeAI === null) return;
+        $('output').value = beforeAI; beforeAI = null; updateMeta();
+        setManual(true, 'AI로 다듬기 전 내용으로 되돌렸습니다.'); saveDraft();
+      });
+
+      $('copyBtn').addEventListener('click', function () {
+        var text = $('output').value;
+        if (!text.trim()) return toast('복사할 내용이 없습니다.', true);
+        copyText(text).then(function () { toast('복사했습니다. 클로드에 붙여 넣으세요!'); }, function (e) { toast(e.message, true); });
+      });
+
+      $('saveBtn').addEventListener('click', function () {
+        var btn = this, text = $('output').value;
+        if (!text.trim()) return toast('저장할 내용이 없습니다.', true);
+        busy(btn, true, '저장 중');
+        api('saveHistory', { name: val('appName'), prompt: text, form: JSON.stringify(getForm()) }).then(function (item) {
+          if (unlocked) { historyCache = historyCache.filter(function (x) { return x.id !== item.id; }); historyCache.unshift(item); renderHistory(); }
+          else loadHistory();
+          busy(btn, false); toast('기록에 저장했습니다.');
+        }).catch(function (e) { busy(btn, false); toast(e.message, true); });
+      });
+
+      $('aiBtn').addEventListener('click', function () {
+        var btn = this, text = $('output').value;
+        if (!text.trim()) return toast('다듬을 내용이 없습니다.', true);
+        busy(btn, true, '다듬는 중');
+        api('refinePrompt', { prompt: text }).then(function (refined) {
+          beforeAI = text;
+          $('output').value = refined; updateMeta();
+          setManual(true, 'AI가 다듬은 내용입니다. 자동 정리를 멈췄습니다.'); saveDraft();
+          busy(btn, false); toast('AI가 프롬프트를 다듬었습니다.');
+        }).catch(function (e) { busy(btn, false); toast(e.message, true); });
+      });
+
+      armButton($('resetBtn'), '정말 지울까요?', function () {
+        setForm({ design: 'flat', conds: null });
+        selectDesign('flat');
+        beforeAI = null; setManual(false); update(); clearDraft();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        toast('입력 내용을 모두 지웠습니다.');
+      });
+
+      $('lockBtn').addEventListener('click', function () { setToken(''); renderLocked(); toast('이 기기를 잠갔습니다.'); });
+      $('pinBtn').addEventListener('click', function () {
+        pinDialog('change').then(function () { toast('비밀번호를 바꿨습니다. 다른 기기에서는 새 비밀번호를 넣어 주세요.'); }, function (e) { toast(e.message, true); });
+      });
+      $('dlgBack').addEventListener('click', function (e) { if (e.target === $('dlgBack') && $('pinLater')) $('pinLater').click(); else if (e.target === $('dlgBack')) closeDlg(); });
+
+      // 쓰던 내용 이어서
+      if (restoreDraft()) toast('이어서 쓰던 내용을 불러왔어요.');
+      draftOn = true;
+      update();
+      loadHistory();
+      setupPwa();
+    }
+
+    /* ---------- 앱(PWA) 설치 · 오프라인 표시 ---------- */
+    var installEvt = null;
+    function isStandalone() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+    function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+    function browserKind() {
+      var ua = navigator.userAgent;
+      if (/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua)) return 'inapp';
+      if (isIOS()) return /CriOS|FxiOS|EdgiOS|Whale/i.test(ua) ? 'ios-other' : 'ios';
+      if (/SamsungBrowser/i.test(ua)) return 'samsung';
+      if (/Whale/i.test(ua)) return 'whale';
+      return 'chrome';
+    }
+    function installGuide() {
+      var steps = {
+        inapp: '<p>지금은 <b>카카오톡·네이버 같은 앱 안의 브라우저</b>라서 설치할 수 없어요.</p><ol><li>오른쪽 위(또는 아래) <b>⋮ / ···</b> 메뉴를 눌러요.</li><li><b>다른 브라우저로 열기</b>(안드로이드는 Chrome, 아이폰은 Safari)를 골라요.</li><li>열린 화면에서 다시 <b>앱 설치</b>를 눌러요.</li></ol>',
+        ios: '<ol><li>화면 아래(아이패드는 위)쪽 <b>공유 버튼(□↑)</b>을 눌러요.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 눌러요.</li><li>오른쪽 위 <b>추가</b>를 눌러요.</li></ol>',
+        'ios-other': '<p>아이폰·아이패드는 <b>Safari</b>에서 설치하는 게 가장 확실해요.</p><ol><li>이 주소를 Safari에서 열어요.</li><li><b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b> → <b>추가</b>를 눌러요.</li></ol>',
+        samsung: '<ol><li>화면 아래 <b>≡ 메뉴</b>를 눌러요.</li><li><b>현재 페이지 추가</b> → <b>홈 화면</b>을 골라요.</li></ol><p>안 되면 Chrome에서 열어 설치해 주세요.</p>',
+        whale: '<ol><li>메뉴(⋯)를 눌러요.</li><li><b>홈 화면에 추가</b>를 골라요.</li></ol><p>안 되면 Chrome에서 열어 설치해 주세요.</p>',
+        chrome: '<ol><li>오른쪽 위 <b>⋮ 메뉴</b>를 눌러요. (PC는 주소창 오른쪽 <b>설치 아이콘</b>)</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요.</li></ol><p>메뉴에 <b>“앱 열기”</b>만 보이면 이미 설치되어 있는 거예요.</p>'
+      }[browserKind()];
+      var url = location.href.split('#')[0].split('?')[0];
+      openDlg('<h3>📲 앱으로 설치하기</h3>' + steps + '<div class="addr">' + esc(url) + '</div>' +
+        '<div class="row"><button type="button" class="btn btn-ghost" id="cpAddr">주소 복사</button><button type="button" class="btn btn-primary" id="dlgOk">확인</button></div>');
+      $('dlgOk').onclick = closeDlg;
+      $('cpAddr').onclick = function () { copyText(url).then(function () { toast('주소를 복사했어요.'); }, function (e) { toast(e.message, true); }); };
+    }
+    function installUI() { $('installBtn').style.display = (!HAS_GAS && !isStandalone()) ? '' : 'none'; }
+    function setupPwa() {
+      installUI();
+      $('installBtn').addEventListener('click', function () {
+        if (!installEvt) return installGuide();
+        installEvt.prompt();
+        Promise.resolve(installEvt.userChoice).catch(function () {}).then(function () { installEvt = null; installUI(); });
+      });
+      window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; installUI(); });
+      window.addEventListener('appinstalled', function () { installEvt = null; installUI(); toast('앱을 설치했어요! 홈 화면에서 열어 보세요.'); });
+      function net() { $('offlineBar').classList.toggle('show', !navigator.onLine); }
+      window.addEventListener('online', function () { net(); if (!unlocked) loadHistory(); });
+      window.addEventListener('offline', net); net();
+      if (!HAS_GAS && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+        navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('서비스 워커 등록 실패', e); });
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
