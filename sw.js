@@ -5,7 +5,7 @@
  *  - index.html은 "네트워크 먼저": 인터넷이 되면 언제나 새 버전, 안 되면 저장된 화면.
  *  - 아이콘·manifest를 바꿨다면 아래 CACHE 숫자를 올려 주세요(v1 → v2).
  */
-const CACHE = 'wp-v1';
+const CACHE = 'wp-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -29,9 +29,10 @@ self.addEventListener('fetch', e => {
   if (/script\.google(usercontent)?\.com$/.test(url.hostname)) return;
 
   // 화면(페이지): 네트워크 먼저, 실패하면 저장본
+  // (GitHub Pages는 브라우저에 10분 동안 저장해 두게 하므로, no-cache로 매번 새 판이 있는지 확인해요)
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return res; })
         .catch(() => caches.match('./index.html'))
     );
