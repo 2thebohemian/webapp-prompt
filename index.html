@@ -260,6 +260,25 @@
     .dlg .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
     .dlg ol { margin: 0 0 12px; padding-left: 22px; line-height: 1.9; font-size: 15px; }
     .dlg .addr { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; background: var(--bg); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; margin-bottom: 4px; }
+
+    /* 새로 만들기 / 업데이트 고르기 */
+    .mode-card { padding: 12px; }
+    .seg { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+    .seg-btn { font: inherit; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 64px; cursor: pointer; display: flex; align-items: center; gap: 10px; text-align: left; }
+    .seg-btn:hover { border-color: #93C5FD; }
+    .seg-btn .si { width: 38px; height: 38px; border-radius: 10px; background: var(--bg); color: var(--muted); display: grid; place-items: center; flex: none; }
+    .seg-btn .st { display: block; font-size: 16px; font-weight: 700; line-height: 1.3; }
+    .seg-btn .sd { display: block; font-size: 13px; color: var(--muted); line-height: 1.4; }
+    .seg-btn.on { border-color: var(--primary); background: #EFF6FF; }
+    .seg-btn.on .si { background: var(--primary); color: #fff; }
+    @media (max-width: 399px) { .seg-btn { padding: 10px 8px; gap: 8px; } .seg-btn .si { width: 32px; height: 32px; } }
+    .only-update { display: none; }
+    body.mode-update .only-update { display: block; }
+    body.mode-update .only-new { display: none; }
+    .cond .tag.tag-new { background: var(--accent); }
+    .h-tag { display: inline-block; font-size: 12px; font-weight: 700; background: var(--accent); color: #fff; border-radius: 6px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+    .pv-keep { background: var(--primary-soft); border: 2px solid #93C5FD; align-items: center; justify-content: center; color: var(--primary-dark); }
+    .pv-keep svg { width: 28px; height: 28px; }
   </style>
 </head>
 <body>
@@ -281,6 +300,7 @@
     <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M17 6l3 3M14 9l2 2"/></symbol>
     <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+    <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -302,12 +322,34 @@
   <main class="layout">
     <!-- 입력 영역 -->
     <section class="form" id="form">
-      <div class="card">
-        <div class="card-head"><div class="num">1</div><h2>웹앱 이름</h2></div>
-        <input type="text" id="appName" placeholder="예) 우리 반 칭찬 스티커판" maxlength="60">
+      <div class="card mode-card">
+        <div class="seg" id="modeSeg">
+          <button type="button" class="seg-btn on" data-mode="new" aria-pressed="true"><span class="si"><svg class="icon"><use href="#i-plus"/></svg></span><span><span class="st">새로 만들기</span><span class="sd">처음 만드는 웹앱</span></span></button>
+          <button type="button" class="seg-btn" data-mode="update" aria-pressed="false"><span class="si"><svg class="icon"><use href="#i-tool"/></svg></span><span><span class="st">업데이트</span><span class="sd">이미 만든 웹앱 고치기</span></span></button>
+        </div>
       </div>
 
       <div class="card">
+        <div class="card-head"><div class="num">1</div><h2 id="nameTitle">웹앱 이름</h2></div>
+        <p class="hint only-update">이미 만든 웹앱의 이름을 적어 주세요. 앱스크립트 프로젝트 제목과 똑같이 적으면 클로드가 찾기 쉬워요.</p>
+        <input type="text" id="appName" placeholder="예) 우리 반 칭찬 스티커판" maxlength="60">
+      </div>
+
+      <div class="card only-update">
+        <div class="card-head"><div class="num">2</div><h2>문제점</h2><small>한 줄에 하나씩</small></div>
+        <p class="hint">지금 쓰면서 잘못되거나 불편한 점을 적어 주세요. 언제, 어느 화면에서 그런지 적을수록 잘 고쳐져요.</p>
+        <textarea id="problems" rows="5" placeholder="스티커를 한 번 눌렀는데 두 개가 붙을 때가 있다.&#10;휴대폰에서 보면 학생 이름이 잘려서 보인다."></textarea>
+        <div class="counter" id="problemCount">문제점 0개</div>
+      </div>
+
+      <div class="card only-update">
+        <div class="card-head"><div class="num">3</div><h2>새로 추가할 기능</h2><small>한 줄에 기능 하나씩</small></div>
+        <p class="hint">줄을 바꿀 때마다 번호가 자동으로 붙습니다. 추가할 기능이 없으면 비워 두세요.</p>
+        <textarea id="newFeatures" rows="5" placeholder="학생별 스티커 기록을 엑셀 파일로 내려받을 수 있다.&#10;이번 달 스티커를 가장 많이 모은 학생을 보여준다."></textarea>
+        <div class="counter" id="newFeatureCount">기능 0개</div>
+      </div>
+
+      <div class="card only-new">
         <div class="card-head"><div class="num">2</div><h2>상황</h2><small>누가, 언제, 어디서, 왜</small></div>
         <div class="grid2">
           <div><label class="lbl" for="sitWho">누가</label><input type="text" id="sitWho" placeholder="예) 초등학교 3학년 담임교사인 내가"></div>
@@ -317,12 +359,12 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card only-new">
         <div class="card-head"><div class="num">3</div><h2>목적</h2><small>무엇을 만들고 싶나요?</small></div>
         <textarea id="purpose" rows="3" placeholder="예) 학생별 칭찬 스티커를 쉽게 붙이고, 모은 개수를 한눈에 볼 수 있는 웹앱을 만들고 싶다."></textarea>
       </div>
 
-      <div class="card">
+      <div class="card only-new">
         <div class="card-head"><div class="num">4</div><h2>기능</h2><small>한 줄에 기능 하나씩</small></div>
         <p class="hint">줄을 바꿀 때마다 기능 번호가 자동으로 붙습니다. 구체적으로 적을수록 원하는 웹앱이 나옵니다.</p>
         <textarea id="features" rows="6" placeholder="학생 이름 목록을 등록하고 수정할 수 있다.&#10;학생 이름을 누르면 칭찬 스티커가 1개씩 붙는다.&#10;스티커 10개를 모으면 축하 화면이 나온다.&#10;교사는 스티커를 되돌리거나 초기화할 수 있다."></textarea>
@@ -338,10 +380,12 @@
           <textarea id="customDesign" rows="3" placeholder="예) 칠판처럼 짙은 초록 배경에 분필 느낌의 흰 글씨, 버튼은 노란 포스트잇 모양으로 만든다."></textarea>
         </div>
 
-        <div class="sub-title">주로 사용할 색과 비율 <span class="total" id="totalBadge">합계 100%</span></div>
-        <div class="ratio-bar" id="ratioBar"></div>
-        <div id="colorRows"></div>
-        <button class="btn btn-ghost btn-sm" type="button" id="addColorBtn"><svg class="icon"><use href="#i-plus"/></svg>색 추가</button>
+        <div id="colorWrap">
+          <div class="sub-title">주로 사용할 색과 비율 <span class="total" id="totalBadge">합계 100%</span></div>
+          <div class="ratio-bar" id="ratioBar"></div>
+          <div id="colorRows"></div>
+          <button class="btn btn-ghost btn-sm" type="button" id="addColorBtn"><svg class="icon"><use href="#i-plus"/></svg>색 추가</button>
+        </div>
       </div>
 
       <div class="card">
@@ -393,6 +437,7 @@
   <script>
     /* ---------- 기본 데이터 ---------- */
     var DESIGNS = [
+      { id: 'keep', name: '지금 그대로', short: '디자인은 바꾸지 않기', desc: '지금 디자인을 그대로 유지한다.', colors: null, update: true },
       { id: 'flat', name: '플랫', short: '그림자 없는 선명한 단색', desc: '그림자 없이 선명한 단색 면과 단순한 아이콘으로 구성한다.',
         colors: [['주조색', '#2563EB'], ['배경색', '#FFFFFF'], ['강조색', '#F59E0B']] },
       { id: 'minimal', name: '미니멀', short: '넓은 여백, 꼭 필요한 것만', desc: '넓은 여백과 적은 수의 색, 얇은 선과 깔끔한 글꼴로 꼭 필요한 요소만 보여준다.',
@@ -425,24 +470,29 @@
       '글': '예) 아래 학생 명단을 기본 데이터로 넣어 주세요.\n김가람, 이나래, 박다솜 …'
     };
 
+    /* only: 'new' → 새로 만들 때만 보이는 조건. key는 저장 기록에서 체크 여부를 찾는 이름(바꾸지 말 것) */
     var CONDITIONS = [
-      { text: '구글 앱스스크립트를 이용하여 데이터를 보관하고 배포한다.', fixed: true },
-      { text: '프론트엔드(Index.html)와 백엔드(Code.gs) 파일을 나누어 작성한다.' },
-      { text: '각 파일의 코드는 생략 없이 전체를 제공한다.' },
-      { text: '스프레드시트 연결부터 웹앱 배포까지 순서대로 안내한다.' },
-      { text: '휴대폰과 태블릿 화면에서도 쓰기 편하게 만든다.' },
-      { text: '문장이 길어 줄을 넘어갈 때, 단어 단위로 넘어가게 만든다(word-break: keep-all).' },
-      { text: '요구 사항 중 모호한 부분은 만들기 전에 먼저 질문한다.' },
-      { text: 'github을 활용해서 PWA형식으로 이용하도록 코드를 작성한다.' },
-      { text: 'github의 PWA형식으로 알아서 배포까지 완료하도록 한다.' }
+      { key: 'gas', text: '구글 앱스스크립트를 이용하여 데이터를 보관하고 배포한다.', fixed: true },
+      { key: 'title', text: '앱스 스크립트의 프로젝트 제목과 스프레드시트의 제목을 웹앱 이름으로 똑같이 일치시킨다.', only: 'new' },
+      { key: 'split', text: '프론트엔드(Index.html)와 백엔드(Code.gs) 파일을 나누어 작성한다.' },
+      { key: 'full', text: '각 파일의 코드는 생략 없이 전체를 제공한다.' },
+      { key: 'guide', text: '스프레드시트 연결부터 웹앱 배포까지 순서대로 안내한다.' },
+      { key: 'mobile', text: '휴대폰과 태블릿 화면에서도 쓰기 편하게 만든다.' },
+      { key: 'keepall', text: '문장이 길어 줄을 넘어갈 때, 단어 단위로 넘어가게 만든다(word-break: keep-all).' },
+      { key: 'ask', text: '요구 사항 중 모호한 부분은 만들기 전에 먼저 질문한다.' },
+      { key: 'pwa', text: 'github을 활용해서 PWA형식으로 이용하도록 코드를 작성한다.' },
+      { key: 'deploy', text: 'github의 PWA형식으로 알아서 배포까지 완료하도록 한다.' }
     ];
+    /* 예전 기록은 체크 여부를 순서(배열)로 저장했어요 → 그때의 순서 */
+    var LEGACY_CONDS = ['gas', 'split', 'full', 'guide', 'mobile', 'keepall', 'ask', 'pwa', 'deploy'];
 
     /* ---------- 상태 ---------- */
     var state = {
+      mode: 'new',          // 'new' 새로 만들기 | 'update' 업데이트
       design: 'flat',
       colors: [],
       attachments: [],
-      conds: CONDITIONS.map(function () { return true; })
+      conds: {}             // { key: false } 로 끈 조건만 적어 둬요 (없으면 체크된 것)
     };
     var manual = false;      // 완성 프롬프트를 직접 고쳤거나 AI로 다듬은 상태
     var beforeAI = null;     // AI 다듬기 전 내용 (되돌리기용)
@@ -566,9 +616,9 @@
 
     /* ---------- 디자인 ---------- */
     function renderDesigns() {
-      var html = DESIGNS.map(function (d) {
-        var pv = d.id === 'custom'
-          ? '<div class="pv pv-custom">' + icon('pen') + '</div>'
+      var html = DESIGNS.filter(function (d) { return !d.update || state.mode === 'update'; }).map(function (d) {
+        var pv = d.id === 'custom' ? '<div class="pv pv-custom">' + icon('pen') + '</div>'
+          : d.id === 'keep' ? '<div class="pv pv-keep">' + icon('lock') + '</div>'
           : '<div class="pv pv-' + d.id + '"><b></b><i></i><u></u></div>';
         return '<button type="button" class="dcard' + (state.design === d.id ? ' selected' : '') + '" data-id="' + d.id + '">' +
           pv + '<div class="dname">' + d.name + '<span class="chk">' + icon('check') + '</span></div>' +
@@ -577,13 +627,40 @@
       $('designs').innerHTML = html;
       var d = getDesign();
       $('customWrap').style.display = d.id === 'custom' ? 'block' : 'none';
+      $('colorWrap').style.display = d.id === 'keep' ? 'none' : '';
       $('selectedDesc').innerHTML = d.id === 'custom'
         ? '<b>직접 입력</b> — 아래 칸에 원하는 디자인을 자유롭게 적어 주세요.'
+        : d.id === 'keep' ? '<b>지금 그대로</b> — 디자인은 바꾸지 않고 지금 모습을 그대로 둬요.'
         : '<b>' + d.name + '</b> — ' + d.desc;
     }
     function getDesign() {
-      for (var i = 0; i < DESIGNS.length; i++) if (DESIGNS[i].id === state.design) return DESIGNS[i];
-      return DESIGNS[0];
+      var id = state.design === 'keep' && state.mode !== 'update' ? 'flat' : state.design;
+      for (var i = 0; i < DESIGNS.length; i++) if (DESIGNS[i].id === id) return DESIGNS[i];
+      for (var j = 0; j < DESIGNS.length; j++) if (DESIGNS[j].id === 'flat') return DESIGNS[j];
+    }
+
+    /* ---------- 새로 만들기 / 업데이트 ---------- */
+    function applyMode() {
+      var upd = state.mode === 'update';
+      if (!upd && state.design === 'keep') state.design = 'flat';
+      document.body.classList.toggle('mode-update', upd);
+      $('modeSeg').querySelectorAll('.seg-btn').forEach(function (b) {
+        var on = b.getAttribute('data-mode') === state.mode;
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      $('nameTitle').textContent = upd ? '업데이트할 웹앱 이름' : '웹앱 이름';
+      // 보이는 카드만 1, 2, 3 … 차례로 번호 매기기
+      var n = 0;
+      Array.prototype.forEach.call($('form').children, function (card) {
+        var num = card.querySelector('.card-head .num');
+        if (num && getComputedStyle(card).display !== 'none') num.textContent = ++n;
+      });
+      renderDesigns(); renderConditions();
+    }
+    function setMode(m) {
+      if (m === state.mode) return;
+      state.mode = m;
+      applyMode(); update();
     }
     function selectDesign(id) {
       state.design = id;
@@ -673,20 +750,23 @@
     }
 
     /* ---------- 개발 및 배포 조건 ---------- */
+    /** 지금 고른 방식(새로 만들기/업데이트)에서 보이는 조건 */
+    function visibleConds() { return CONDITIONS.filter(function (c) { return !c.only || c.only === state.mode; }); }
+    function condOn(c) { return c.fixed || state.conds[c.key] !== false; }
     function renderConditions() {
-      $('condList').innerHTML = CONDITIONS.map(function (c, i) {
+      $('condList').innerHTML = visibleConds().map(function (c, i) {
         var no = '(' + (i + 1) + ') ';
         if (c.fixed) {
           return '<div class="cond locked"><svg class="icon lock"><use href="#i-lock"/></svg>' +
             '<div class="cond-text">' + no + c.text + '<span class="tag">항상 포함</span></div></div>';
         }
-        return '<label class="cond' + (state.conds[i] ? '' : ' off') + '"><input type="checkbox" data-i="' + i + '"' + (state.conds[i] ? ' checked' : '') + '>' +
-          '<div class="cond-text">' + no + c.text + '</div></label>';
+        var on = condOn(c);
+        return '<label class="cond' + (on ? '' : ' off') + '"><input type="checkbox" data-k="' + c.key + '"' + (on ? ' checked' : '') + '>' +
+          '<div class="cond-text">' + no + c.text + (c.only === 'new' ? '<span class="tag tag-new">새로 만들 때만</span>' : '') + '</div></label>';
       }).join('');
       $('condList').querySelectorAll('input[type=checkbox]').forEach(function (cb) {
         cb.addEventListener('change', function () {
-          var i = +cb.getAttribute('data-i');
-          state.conds[i] = cb.checked;
+          state.conds[cb.getAttribute('data-k')] = cb.checked;
           cb.parentNode.classList.toggle('off', !cb.checked);
           update();
         });
@@ -695,38 +775,49 @@
 
     /* ---------- 프롬프트 만들기 ---------- */
     function val(id) { return $(id).value.trim(); }
+    function pushList(L, title, items) {
+      if (!items.length) return;
+      L.push('', '## ' + title);
+      items.forEach(function (f, i) { L.push((i + 1) + '. ' + f); });
+    }
     function buildPrompt() {
       var L = [];
       var name = val('appName');
-      L.push('# 웹앱 제작 요청: ' + (name || '(웹앱 이름)'));
-      L.push('');
-      L.push('아래 내용을 바탕으로 웹앱을 만들어 주세요.');
+      if (state.mode === 'update') {
+        L.push('# 웹앱 업데이트 요청: ' + (name || '(웹앱 이름)'));
+        L.push('');
+        L.push('아래 내용을 바탕으로 이미 만든 웹앱을 업데이트해 주세요.');
+        pushList(L, '문제점', listOf('problems'));
+        pushList(L, '새로 추가할 기능', listOf('newFeatures'));
+      } else {
+        L.push('# 웹앱 제작 요청: ' + (name || '(웹앱 이름)'));
+        L.push('');
+        L.push('아래 내용을 바탕으로 웹앱을 만들어 주세요.');
 
-      var sit = [['누가', val('sitWho')], ['언제', val('sitWhen')], ['어디서', val('sitWhere')], ['왜', val('sitWhy')]]
-        .filter(function (s) { return s[1]; });
-      if (sit.length) {
-        L.push('', '## 상황');
-        sit.forEach(function (s) { L.push('- ' + s[0] + ': ' + s[1]); });
-      }
+        var sit = [['누가', val('sitWho')], ['언제', val('sitWhen')], ['어디서', val('sitWhere')], ['왜', val('sitWhy')]]
+          .filter(function (s) { return s[1]; });
+        if (sit.length) {
+          L.push('', '## 상황');
+          sit.forEach(function (s) { L.push('- ' + s[0] + ': ' + s[1]); });
+        }
 
-      var purpose = val('purpose');
-      if (purpose) L.push('', '## 목적', purpose);
+        var purpose = val('purpose');
+        if (purpose) L.push('', '## 목적', purpose);
 
-      var feats = featureList();
-      if (feats.length) {
-        L.push('', '## 기능');
-        feats.forEach(function (f, i) { L.push((i + 1) + '. ' + f); });
+        pushList(L, '기능', listOf('features'));
       }
 
       var d = getDesign();
       var designLines = [];
-      if (d.id === 'custom') {
+      if (d.id === 'keep') {
+        designLines.push('- ' + d.desc);
+      } else if (d.id === 'custom') {
         var custom = val('customDesign');
         if (custom) custom.split('\n').forEach(function (line) { if (line.trim()) designLines.push('- ' + line.trim()); });
       } else {
         designLines.push('- ' + d.name + ' 디자인: ' + d.desc);
       }
-      var colors = state.colors.filter(function (c) { return c.pct > 0; });
+      var colors = d.id === 'keep' ? [] : state.colors.filter(function (c) { return c.pct > 0; });
       if (colors.length) {
         designLines.push('- 주요 색상과 사용 비율:');
         colors.forEach(function (c) {
@@ -750,17 +841,20 @@
       }
 
       L.push('', '## 개발 및 배포 조건');
-      CONDITIONS.forEach(function (c, i) { if (c.fixed || state.conds[i]) L.push('- ' + c.text); });
+      visibleConds().forEach(function (c) { if (condOn(c)) L.push('- ' + c.text); });
       return L.join('\n');
     }
-    function featureList() {
-      return $('features').value.split('\n')
+    /** 한 줄에 하나씩 적은 칸 → 목록 (앞에 붙인 번호·글머리표는 떼요) */
+    function listOf(id) {
+      return $(id).value.split('\n')
         .map(function (l) { return l.replace(/^\s*(\d+\s*[.)]|[-*•·])\s*/, '').trim(); })
         .filter(function (l) { return l; });
     }
 
     function update() {
-      $('featureCount').textContent = '기능 ' + featureList().length + '개';
+      $('featureCount').textContent = '기능 ' + listOf('features').length + '개';
+      $('problemCount').textContent = '문제점 ' + listOf('problems').length + '개';
+      $('newFeatureCount').textContent = '기능 ' + listOf('newFeatures').length + '개';
       if (manual) { $('manualNotice').classList.add('show'); saveDraft(); return; }
       $('output').value = buildPrompt();
       updateMeta(); saveDraft();
@@ -793,20 +887,26 @@
     }
 
     /* ---------- 입력값 저장/복원 (기록 불러오기용) ---------- */
-    var FIELDS = ['appName', 'sitWho', 'sitWhen', 'sitWhere', 'sitWhy', 'purpose', 'features', 'customDesign'];
+    var FIELDS = ['appName', 'sitWho', 'sitWhen', 'sitWhere', 'sitWhy', 'purpose', 'features', 'problems', 'newFeatures', 'customDesign'];
     function getForm() {
-      var f = {};
+      var f = { mode: state.mode };
       FIELDS.forEach(function (id) { f[id] = $(id).value; });
       f.design = state.design; f.colors = state.colors; f.attachments = state.attachments; f.conds = state.conds;
       return f;
     }
     function setForm(f) {
       FIELDS.forEach(function (id) { $(id).value = f[id] || ''; });
+      state.mode = f.mode === 'update' ? 'update' : 'new';
       state.design = f.design || 'flat';
       state.colors = (f.colors || []).map(function (c) { return { role: c.role || '', color: c.color || '#000000', pct: +c.pct || 0 }; });
       state.attachments = (f.attachments || []).map(function (a) { return { type: ATTACH_TYPES[a.type] ? a.type : 'URL', text: a.text || '' }; });
-      state.conds = CONDITIONS.map(function (c, i) { return c.fixed ? true : (f.conds ? f.conds[i] !== false : true); });
-      renderDesigns(); renderColors(); renderAttachments(); renderConditions();
+      state.conds = {};
+      if (Array.isArray(f.conds)) {          // 예전 기록: 순서대로 저장된 체크 여부
+        f.conds.forEach(function (v, i) { if (v === false && LEGACY_CONDS[i]) state.conds[LEGACY_CONDS[i]] = false; });
+      } else if (f.conds && typeof f.conds === 'object') {
+        CONDITIONS.forEach(function (c) { if (!c.fixed && f.conds[c.key] === false) state.conds[c.key] = false; });
+      }
+      renderColors(); renderAttachments(); applyMode();
     }
 
     /* ---------- 복사 ---------- */
@@ -867,6 +967,9 @@
         var item = document.createElement('div');
         item.className = 'h-item';
         var name = document.createElement('div'); name.className = 'h-name'; name.textContent = h.name;
+        if (/^# 웹앱 업데이트 요청/.test(h.prompt || '')) {
+          var tg = document.createElement('span'); tg.className = 'h-tag'; tg.textContent = '업데이트'; name.appendChild(tg);
+        }
         var date = document.createElement('div'); date.className = 'h-date'; date.textContent = h.savedAt;
         var pv = document.createElement('div'); pv.className = 'h-preview';
         pv.textContent = h.prompt.replace(/^# .*\n+/, '').replace(/[#\n]+/g, ' ').trim();
@@ -939,8 +1042,11 @@
       if (PREVIEW) $('modeBadge').style.display = 'inline-block';
       selectDesign('flat');
       renderAttachments();
-      renderConditions();
+      applyMode();
 
+      $('modeSeg').addEventListener('click', function (e) {
+        var b = e.target.closest('.seg-btn'); if (b) setMode(b.getAttribute('data-mode'));
+      });
       $('designs').addEventListener('click', function (e) {
         var card = e.target.closest('.dcard'); if (card) selectDesign(card.getAttribute('data-id'));
       });
@@ -1002,7 +1108,7 @@
       });
 
       armButton($('resetBtn'), '정말 지울까요?', function () {
-        setForm({ design: 'flat', conds: null });
+        setForm({ mode: state.mode, design: 'flat', conds: null });
         selectDesign('flat');
         beforeAI = null; setManual(false); update(); clearDraft();
         window.scrollTo({ top: 0, behavior: 'smooth' });
